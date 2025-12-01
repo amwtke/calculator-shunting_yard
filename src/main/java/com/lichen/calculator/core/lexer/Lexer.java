@@ -19,138 +19,143 @@ import java.util.List;
  * @since 2025/11/27
  **/
 public final class Lexer {
-	/**
-	 * 将表达式字符串分解为 Token 列表，并进行基础合法性校验。
-	 *
-	 * @param s 原始表达式字符串
-	 * @return Token 列表
-	 */
-	public static List<Token> tokenize(String s) {
-		List<Token> tokens = new ArrayList<>();
-		int i = 0;
-		Token prev = null;
-		while (i < s.length()) {
-			char c = s.charAt(i);
-			if (Character.isWhitespace(c)) {
-				i++;
-				continue;
-			}
-			// 解析数字与小数：允许单个小数点，禁止重复的小数点
-			if (Character.isDigit(c) || c == '.') {
-				int start = i;
-				boolean dotSeen = c == '.';
-				i++;
-				while (i < s.length()) {
-					char d = s.charAt(i);
-					if (Character.isDigit(d)) {
-						i++;
-						continue;
-					}
-					if (d == '.') {
-						if (dotSeen) {
-							throw new IllegalArgumentException("invalid number");
-						}
-						dotSeen = true;
-						i++;
-						continue;
-					}
-					break;
-				}
-				String num = s.substring(start, i);
-				if (num.equals(".")) {
-					throw new IllegalArgumentException("invalid number");
-				}
-				tokens.add(Token.number(new BigDecimal(num)));
-				prev = tokens.get(tokens.size() - 1);
-				continue;
-			}
-			// 左括号作为结构标记，参与后续校验
-			if (c == '(') {
-				tokens.add(Token.leftParen());
-				prev = tokens.get(tokens.size() - 1);
-				i++;
-				continue;
-			}
-			// 右括号作为结构标记，参与后续校验
-			if (c == ')') {
-				tokens.add(Token.rightParen());
-				prev = tokens.get(tokens.size() - 1);
-				i++;
-				continue;
-			}
-			// 运算符解析，同时识别一元 +/-：其前一个 Token 为起始/运算符/左括号时视为一元
-            if (isOperatorChar(c)) {
-                IOperator op = IOperator.fromChar(c);
-                boolean unary = isUnary(prev);
-                if (unary && (op.symbol() == '+' || op.symbol() == '-')) {
-                    tokens.add(Token.unary(op));
-                } else {
-                    if (prev == null || prev.type == TokenType.OPERATOR || prev.type == TokenType.UNARY || prev.type == TokenType.LEFT_PAREN) {
-                        if (!(op.symbol() == '+' || op.symbol() == '-')) {
-                            throw new IllegalArgumentException("operator position");
-                        }
+    /**
+     * 将表达式字符串分解为 Token 列表，并进行基础合法性校验。
+     *
+     * @param s 原始表达式字符串
+     * @return Token 列表
+     */
+    public static List<Token> tokenize(String s) {
+        List<Token> tokens = new ArrayList<>();
+        int i = 0;
+        Token prev = null;
+        while (i < s.length()) {
+            char c = s.charAt(i);
+            if (Character.isWhitespace(c)) {
+                i++;
+                continue;
+            }
+            // 解析数字与小数：允许单个小数点，禁止重复的小数点
+            if (Character.isDigit(c) || c == '.') {
+                int start = i;
+                boolean dotSeen = c == '.';
+                i++;
+                while (i < s.length()) {
+                    char d = s.charAt(i);
+                    if (Character.isDigit(d)) {
+                        i++;
+                        continue;
                     }
-                    tokens.add(Token.operator(op));
+                    if (d == '.') {
+                        if (dotSeen) {
+                            throw new IllegalArgumentException("invalid number");
+                        }
+                        dotSeen = true;
+                        i++;
+                        continue;
+                    }
+                    break;
                 }
-				prev = tokens.get(tokens.size() - 1);
-				i++;
-				continue;
-			}
-			throw new IllegalArgumentException("invalid char");
-		}
-		// 基础结构合法性校验（括号匹配、运算符序列等）
-		validateTokens(tokens);
-		return tokens;
-	}
+                String num = s.substring(start, i);
+                if (num.equals(".")) {
+                    throw new IllegalArgumentException("invalid number");
+                }
+                tokens.add(Token.number(new BigDecimal(num)));
+                prev = tokens.get(tokens.size() - 1);
+                continue;
+            }
+            // 左括号作为结构标记，参与后续校验
+            if (c == '(') {
+                tokens.add(Token.leftParen());
+                prev = tokens.get(tokens.size() - 1);
+                i++;
+                continue;
+            }
+            // 右括号作为结构标记，参与后续校验
+            if (c == ')') {
+                tokens.add(Token.rightParen());
+                prev = tokens.get(tokens.size() - 1);
+                i++;
+                continue;
+            }
+            // 运算符解析，同时识别一元 +/-：其前一个 Token 为起始/运算符/左括号时视为一元
+            if (isOperatorChar(c)) {
+                IOperator currentOp = IOperator.fromChar(c);
+                if (isUnaryPreToken(prev) && !(isOpMinusOrPlus(currentOp))) {
+                    throw new IllegalArgumentException("operator position");
+                }
+                if (isUnaryOp(currentOp, prev)) {
+                    tokens.add(Token.unary(currentOp));
+                } else {
+                    tokens.add(Token.operator(currentOp));
+                }
+                prev = tokens.get(tokens.size() - 1);
+                i++;
+                continue;
+            }
+            throw new IllegalArgumentException("invalid char");
+        }
+        // 基础结构合法性校验（括号匹配、运算符序列等）
+        validateTokens(tokens);
+        return tokens;
+    }
 
-	/**
-	 * 判断字符是否是支持的运算符
-	 */
-	private static boolean isOperatorChar(char c) {
-		return c == '+' || c == '-' || c == '*' || c == '/';
-	}
+    private static boolean isUnaryOp(IOperator op, Token prev) {
+        return isOpMinusOrPlus(op) && isUnaryPreToken(prev);
+    }
 
-	/**
-	 * 判断当前运算符是否作为一元正负号出现：
-	 * 上一个 Token 为 null/运算符/一元/左括号时，当前 +/- 视为一元。
-	 */
-	private static boolean isUnary(Token prev) {
-		return prev == null || prev.type == TokenType.OPERATOR || prev.type == TokenType.UNARY || prev.type == TokenType.LEFT_PAREN;
-	}
+    private static boolean isOpMinusOrPlus(IOperator op) {
+        return op.symbol() == '+' || op.symbol() == '-';
+    }
 
-	/**
-	 * 对词法结果进行基础校验：括号匹配、操作符与括号相邻关系、尾随操作符等。
-	 */
-	private static void validateTokens(List<Token> tokens) {
-		if (tokens.isEmpty()) {
-			throw new IllegalArgumentException("empty");
-		}
-		int balance = 0;
-		Token last = null;
-		for (Token t : tokens) {
-			if (t.type == TokenType.LEFT_PAREN) {
-				balance++;
-			} else if (t.type == TokenType.RIGHT_PAREN) {
-				balance--;
-				if (balance < 0) {
-					throw new IllegalArgumentException("paren");
-				}
-			}
-			if (last != null) {
+    /**
+     * 判断字符是否是支持的运算符
+     */
+    private static boolean isOperatorChar(char c) {
+        return c == '+' || c == '-' || c == '*' || c == '/';
+    }
+
+    /**
+     * 判断当前运算符是否作为一元正负号出现：
+     * 上一个 Token 为 null/运算符/一元/左括号时，当前 +/- 视为一元。
+     */
+    private static boolean isUnaryPreToken(Token prev) {
+        return prev == null || prev.type == TokenType.OPERATOR || prev.type == TokenType.UNARY || prev.type == TokenType.LEFT_PAREN;
+    }
+
+    /**
+     * 对词法结果进行基础校验：括号匹配、操作符与括号相邻关系、尾随操作符等。
+     */
+    private static void validateTokens(List<Token> tokens) {
+        if (tokens.isEmpty()) {
+            throw new IllegalArgumentException("empty");
+        }
+        int balance = 0;
+        Token last = null;
+        for (Token t : tokens) {
+            if (t.type == TokenType.LEFT_PAREN) {
+                balance++;
+            } else if (t.type == TokenType.RIGHT_PAREN) {
+                balance--;
+                if (balance < 0) {
+                    throw new IllegalArgumentException("paren");
+                }
+            }
+            if (last != null) {
                 if ((last.type == TokenType.OPERATOR && t.type == TokenType.OPERATOR) ||
-                    (last.type == TokenType.OPERATOR && t.type == TokenType.RIGHT_PAREN) ||
-                    (last.type == TokenType.UNARY && t.type == TokenType.OPERATOR) ||
-                    (last.type == TokenType.LEFT_PAREN && t.type == TokenType.OPERATOR && t.operator.symbol() != '+' && t.operator.symbol() != '-')) {
+                        (last.type == TokenType.OPERATOR && t.type == TokenType.RIGHT_PAREN) ||
+                        (last.type == TokenType.UNARY && t.type == TokenType.OPERATOR) ||
+                        (last.type == TokenType.LEFT_PAREN && t.type == TokenType.OPERATOR && t.operator.symbol() != '+' && t.operator.symbol() != '-')) {
                     throw new IllegalArgumentException("seq");
                 }
-			}
-			last = t;
-		}
-		if (balance != 0) {
-			throw new IllegalArgumentException("paren");
-		}
-		if (last.type == TokenType.OPERATOR || last.type == TokenType.UNARY) {
-			throw new IllegalArgumentException("trail op");
-		}
-	}
+            }
+            last = t;
+        }
+        if (balance != 0) {
+            throw new IllegalArgumentException("paren");
+        }
+        if (last.type == TokenType.OPERATOR || last.type == TokenType.UNARY) {
+            throw new IllegalArgumentException("trail op");
+        }
+    }
 }
