@@ -16,5 +16,6 @@ public class NewExpressionTest {
         assertEquals(new BigDecimal("17"), c.evaluate("2*2^3+1"));
         assertEquals(new BigDecimal("5"), c.evaluate("20-2*2^3+1"));
         assertEquals(new BigDecimal("256"), c.evaluate("2^2^3"));
+        assertEquals(new BigDecimal("256"), c.evaluate("2^2^(1+2)"));
     }
 }

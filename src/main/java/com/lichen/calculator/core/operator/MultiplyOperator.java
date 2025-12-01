@@ -2,6 +2,8 @@ package com.lichen.calculator.core.operator;
 
 import java.math.BigDecimal;
 
+import static com.lichen.calculator.core.operator.PrecedenceConst.MULTIPLY_DIVIDE;
+
 /**
  * 测试
  *
@@ -17,7 +19,7 @@ public class MultiplyOperator implements IOperator {
 
 	@Override
 	public int precedence() {
-		return 2;
+		return MULTIPLY_DIVIDE;
 	}
 
 	@Override

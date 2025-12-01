@@ -32,12 +32,14 @@ public interface IOperator {
     IOperator DIVIDE = new DivideOperator();
     IOperator LPAREN = new LParen();
     IOperator RPAREN = new RParen();
+    IOperator EXPONENT = new ExpoOperator();
 
     static IOperator fromChar(char c) {
         if (c == PLUS.symbol()) return PLUS;
         if (c == MINUS.symbol()) return MINUS;
         if (c == MULTIPLY.symbol()) return MULTIPLY;
         if (c == DIVIDE.symbol()) return DIVIDE;
+        if (c == EXPONENT.symbol()) return EXPONENT;
         throw new IllegalArgumentException("unknown op");
     }
 
@@ -45,6 +47,7 @@ public interface IOperator {
      * 判断字符是否是支持的运算符
      */
     static boolean isOperatorChar(char c) {
-        return c == PLUS.symbol() || c == MINUS.symbol() || c == MULTIPLY.symbol() || c == DIVIDE.symbol();
+        return c == PLUS.symbol() || c == MINUS.symbol() || c == MULTIPLY.symbol() || c == DIVIDE.symbol()
+                || c == EXPONENT.symbol();
     }
 }

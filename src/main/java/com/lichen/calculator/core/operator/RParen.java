@@ -2,6 +2,8 @@ package com.lichen.calculator.core.operator;
 
 import java.math.BigDecimal;
 
+import static com.lichen.calculator.core.operator.PrecedenceConst.NOT_OPERATOR;
+
 public class RParen implements IOperator {
 
     @Override
@@ -11,7 +13,7 @@ public class RParen implements IOperator {
 
     @Override
     public int precedence() {
-        return -1;
+        return NOT_OPERATOR;
     }
 
     @Override

@@ -2,6 +2,8 @@ package com.lichen.calculator.core.operator;
 
 import java.math.BigDecimal;
 
+import static com.lichen.calculator.core.operator.PrecedenceConst.MINOR_PLUS;
+
 /**
  * 测试
  *
@@ -17,7 +19,7 @@ public class PlusOperator implements IOperator {
 
 	@Override
 	public int precedence() {
-		return 1;
+		return MINOR_PLUS;
 	}
 
 	@Override
