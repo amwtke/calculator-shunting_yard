@@ -9,23 +9,24 @@ import java.math.BigDecimal;
  * @since 2025/11/27
  **/
 public class MinusOperator implements IOperator {
-	@Override
-	public char symbol() {
-		return '-';
-	}
 
-	@Override
-	public int precedence() {
-		return 1;
-	}
+    @Override
+    public char symbol() {
+        return '-';
+    }
 
-	@Override
-	public boolean isLeftAssociative() {
-		return true;
-	}
+    @Override
+    public int precedence() {
+        return 1;
+    }
 
-	@Override
-	public BigDecimal apply(BigDecimal a, BigDecimal b) {
-		return a.subtract(b);
-	}
+    @Override
+    public boolean isLeftAssociative() {
+        return true;
+    }
+
+    @Override
+    public BigDecimal apply(BigDecimal a, BigDecimal b) {
+        return a.subtract(b);
+    }
 }

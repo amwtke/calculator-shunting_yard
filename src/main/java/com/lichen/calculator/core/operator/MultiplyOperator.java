@@ -9,7 +9,8 @@ import java.math.BigDecimal;
  * @since 2025/11/27
  **/
 public class MultiplyOperator implements IOperator {
-	@Override
+
+    @Override
 	public char symbol() {
 		return '*';
 	}

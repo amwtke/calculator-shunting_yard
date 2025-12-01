@@ -2,11 +2,13 @@ package com.lichen.calculator.core.lexer;
 
 import com.lichen.calculator.core.model.Token;
 import com.lichen.calculator.core.model.TokenType;
-import com.lichen.calculator.core.operator.IOperator;
+import com.lichen.calculator.core.operator.*;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+
+import static com.lichen.calculator.core.operator.IOperator.*;
 
 /**
  * 词法分析器，负责将表达式字符串分解为 Token 列表。
@@ -19,6 +21,10 @@ import java.util.List;
  * @since 2025/11/27
  **/
 public final class Lexer {
+
+    public static final char DOT = '.';
+    public static final String STRING_DOT = ".";
+
     /**
      * 将表达式字符串分解为 Token 列表，并进行基础合法性校验。
      *
@@ -36,9 +42,9 @@ public final class Lexer {
                 continue;
             }
             // 解析数字与小数：允许单个小数点，禁止重复的小数点
-            if (Character.isDigit(c) || c == '.') {
+            if (Character.isDigit(c) || c == DOT) {
                 int start = i;
-                boolean dotSeen = c == '.';
+                boolean dotSeen = c == DOT;
                 i++;
                 while (i < s.length()) {
                     char d = s.charAt(i);
@@ -46,7 +52,7 @@ public final class Lexer {
                         i++;
                         continue;
                     }
-                    if (d == '.') {
+                    if (d == DOT) {
                         if (dotSeen) {
                             throw new IllegalArgumentException("invalid number");
                         }
@@ -57,7 +63,7 @@ public final class Lexer {
                     break;
                 }
                 String num = s.substring(start, i);
-                if (num.equals(".")) {
+                if (num.equals(STRING_DOT)) {
                     throw new IllegalArgumentException("invalid number");
                 }
                 tokens.add(Token.number(new BigDecimal(num)));
@@ -65,14 +71,14 @@ public final class Lexer {
                 continue;
             }
             // 左括号作为结构标记，参与后续校验
-            if (c == '(') {
+            if (c == LPAREN.symbol()) {
                 tokens.add(Token.leftParen());
                 prev = tokens.get(tokens.size() - 1);
                 i++;
                 continue;
             }
             // 右括号作为结构标记，参与后续校验
-            if (c == ')') {
+            if (c == RPAREN.symbol()) {
                 tokens.add(Token.rightParen());
                 prev = tokens.get(tokens.size() - 1);
                 i++;
@@ -105,14 +111,7 @@ public final class Lexer {
     }
 
     private static boolean isOpMinusOrPlus(IOperator op) {
-        return op.symbol() == '+' || op.symbol() == '-';
-    }
-
-    /**
-     * 判断字符是否是支持的运算符
-     */
-    private static boolean isOperatorChar(char c) {
-        return c == '+' || c == '-' || c == '*' || c == '/';
+        return op.symbol() == PLUS.symbol() || op.symbol() == MINUS.symbol();
     }
 
     /**
