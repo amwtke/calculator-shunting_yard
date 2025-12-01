@@ -15,6 +15,7 @@ class ExpressionCalculatorTest {
 		assertEquals(new BigDecimal("3"), c.evaluate("1+2"));
 		assertEquals(new BigDecimal("7"), c.evaluate("2*2+3"));
 		assertEquals(new BigDecimal("22"), c.evaluate("4*(5+6)/2"));
+        assertEquals(new BigDecimal("16"), c.evaluate("2^2^2"));
 	}
 
 	@Test
